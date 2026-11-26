@@ -5,6 +5,8 @@ import { ServiceListing } from '../models/service.model';
 import { Course } from '../models/course.model';
 import { User } from '../models/user.model';
 import { Product } from '../models/product.model';
+import { environment } from '../../environments/environment';
+import { HttpClient } from '@angular/common/http';
 
 export interface AdminStats {
   total_users:    number;
@@ -28,7 +30,7 @@ export interface AdminBooking {
 @Injectable({ providedIn: 'root' })
 export class AdminService {
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private http:  HttpClient  ) {}
 
   // Services
   listServices(): Observable<ServiceListing[]> {
@@ -102,5 +104,30 @@ updateProduct(id: string, dto: any): Observable<Product> {
 deleteProduct(id: string): Observable<void> {
   return this.api.delete<void>(`commerce/products/${id}`);
 }
+
+// Lessons
+getLessons(courseId: string): Observable<any[]> {
+  return this.api.get<any[]>(`education/${courseId}/lessons`);
+}
+
+uploadLesson(courseId: string, formData: FormData): Observable<any> {
+  return this.http.post<any>(
+    `${environment.apiUrl}/education/${courseId}/lessons`,
+    formData
+  );
+}
+
+deleteLesson(courseId: string, lessonId: string): Observable<any> {
+  return this.http.delete<any>(
+    `${environment.apiUrl}/education/${courseId}/lessons/${lessonId}`
+  );
+}
+
+removeLessonVideo(courseId: string, lessonId: string): Observable<any> {
+  return this.http.delete<any>(
+    `${environment.apiUrl}/education/${courseId}/lessons/${lessonId}/video`
+  );
+}
+
 }
 

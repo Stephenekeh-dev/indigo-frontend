@@ -3,7 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../services/admin.service';
 import { ServiceListing } from '../../../models/service.model';
-
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { ApiService } from '../../../services/api.service';
 @Component({
   selector: 'app-admin-services',
   standalone: true,
@@ -298,7 +301,7 @@ export class AdminServicesComponent implements OnInit {
     is_active:      true,
   };
 
-  constructor(private adminService: AdminService) {}
+  constructor(private adminService: AdminService, private api:  ApiService, private http: HttpClient,) {}
 
   ngOnInit(): void {
     this.loadServices();
@@ -413,5 +416,19 @@ export class AdminServicesComponent implements OnInit {
     return this.services.find(s => s.id === id)?.title || '';
   }
 
-  formatPrice(price: number): string { return '$' + price; }
+  formatPrice(price: number): string {
+     return '$' + price;
+     }
+  
+  // Lessons
+getLessons(courseId: string): Observable<any[]> {
+  return this.api.get<any[]>(`education/${courseId}/lessons`);
+}
+
+uploadLesson(courseId: string, formData: FormData): Observable<any> {
+  return this.http.post<any>(
+    `${environment.apiUrl}/education/${courseId}/lessons`,
+    formData
+  );
+}
 }

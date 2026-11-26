@@ -140,6 +140,7 @@ import { Course } from '../../../models/course.model';
               <td>
                 <div class="action-btns">
                   <button class="btn-icon edit"   (click)="openEditForm(c)">✏️ Edit</button>
+                  <button class="btn-icon lessons" (click)="openLessons(c)">📹 Lessons</button>
                   <button class="btn-icon delete" (click)="promptDelete(c.id)">🗑 Delete</button>
                 </div>
               </td>
@@ -150,6 +151,72 @@ import { Course } from '../../../models/course.model';
           </tbody>
         </table>
       </div>
+
+      <!-- Lessons manager — shows when a course is selected -->
+<div class="lessons-card" *ngIf="selectedCourse">
+  <div class="lessons-header">
+    <h2>📹 Lessons for: {{ selectedCourse.title }}</h2>
+    <button class="btn btn-ghost" (click)="selectedCourse = null">✕ Close</button>
+  </div>
+
+  <!-- Upload form -->
+  <div class="upload-form">
+    <h3>Upload New Lesson</h3>
+    <div class="form-row">
+      <div class="field">
+        <label>Lesson Title *</label>
+        <input type="text" [(ngModel)]="newLesson.title" placeholder="e.g. Introduction to Ownership" />
+      </div>
+      <div class="field">
+        <label>Sort Order</label>
+        <input type="number" [(ngModel)]="newLesson.sort_order" placeholder="1" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Video File * (MP4, WebM, MOV)</label>
+      <input type="file" accept="video/*" (change)="onFileSelected($event)" #fileInput />
+    </div>
+    <div class="upload-progress" *ngIf="uploading">
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width]="uploadProgress + '%'"></div>
+      </div>
+      <span>Uploading... {{ uploadProgress }}%</span>
+    </div>
+    <div class="success-msg" *ngIf="uploadSuccess">✅ {{ uploadSuccess }}</div>
+    <div class="error-msg"   *ngIf="uploadError">{{ uploadError }}</div>
+    <button
+      class="btn btn-primary"
+      (click)="uploadLesson()"
+      [disabled]="uploading || !selectedFile"
+    >
+      {{ uploading ? 'Uploading...' : 'Upload Lesson' }}
+    </button>
+  </div>
+
+  <!-- Lessons list -->
+  <div class="lessons-list">
+    <h3>Existing Lessons ({{ lessons.length }})</h3>
+    <div class="loading" *ngIf="loadingLessons">Loading lessons...</div>
+    <div class="empty-lessons" *ngIf="!loadingLessons && lessons.length === 0">
+      No lessons yet — upload the first one above.
+    </div>
+    <div class="lesson-row" *ngFor="let l of lessons">
+  <div class="lesson-num">{{ l.sort_order }}</div>
+  <div class="lesson-info">
+    <strong>{{ l.title }}</strong>
+    <span *ngIf="l.video_url">
+      <a [href]="l.video_url" target="_blank" class="video-link">▶ Preview</a>
+    </span>
+    <span *ngIf="!l.video_url" class="no-video">No video</span>
+  </div>
+  <div class="lesson-actions">
+    <button class="btn-icon delete" *ngIf="l.video_url"
+            (click)="removeVideo(l)">Remove video</button>
+    <button class="btn-icon delete" (click)="deleteLesson(l)">🗑 Delete</button>
+  </div>
+</div>
+  </div>
+</div>
     </div>
   `,
   styles: [`
@@ -251,6 +318,10 @@ import { Course } from '../../../models/course.model';
       padding: 10px 20px; border-radius: 8px; font-size: 14px;
       font-weight: 700; border: none; cursor: pointer; transition: all 0.2s;
     }
+
+    
+
+    
     .btn-primary { background: #4f46e5; color: #fff; }
     .btn-primary:hover:not(:disabled) { background: #4338ca; }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -259,7 +330,70 @@ import { Course } from '../../../models/course.model';
     .btn-danger { background: #ef4444; color: #fff; }
     .btn-danger:hover:not(:disabled) { background: #dc2626; }
     .btn-danger:disabled { opacity: 0.6; cursor: not-allowed; }
-  `]
+
+    .lesson-actions { display: flex; gap: 6px; }
+
+    .btn-icon.lessons { background: #dbeafe; color: #1d4ed8; }
+.btn-icon.lessons:hover { background: #bfdbfe; }
+
+.lessons-card {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+  padding: 24px; margin-top: 24px;
+}
+.lessons-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 20px;
+}
+.lessons-header h2 { font-size: 16px; font-weight: 700; color: #0f172a; margin: 0; }
+
+.upload-form {
+  background: #f8fafc; border-radius: 10px; padding: 20px; margin-bottom: 20px;
+}
+.upload-form h3 { font-size: 14px; font-weight: 700; color: #0f172a; margin: 0 0 16px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+label { font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+input[type="text"], input[type="number"] {
+  padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px;
+  font-size: 14px; color: #0f172a; background: #fff; outline: none;
+}
+input[type="text"]:focus, input[type="number"]:focus { border-color: #4f46e5; }
+input[type="file"] {
+  padding: 8px; border: 1.5px dashed #e2e8f0; border-radius: 8px;
+  font-size: 14px; color: #475569; width: 100%; cursor: pointer;
+}
+
+.upload-progress { margin-bottom: 14px; }
+.progress-bar {
+  height: 6px; background: #e2e8f0; border-radius: 3px;
+  overflow: hidden; margin-bottom: 6px;
+}
+.progress-fill {
+  height: 100%; background: linear-gradient(90deg, #4f46e5, #7c3aed);
+  border-radius: 3px; transition: width 0.3s ease;
+}
+.upload-progress span { font-size: 13px; color: #64748b; }
+
+.lessons-list h3 { font-size: 14px; font-weight: 700; color: #0f172a; margin: 0 0 14px; }
+.empty-lessons { color: #94a3b8; font-size: 14px; padding: 16px 0; }
+.lesson-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px; border-radius: 8px; background: #f8fafc;
+  margin-bottom: 8px;
+}
+.lesson-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: #4f46e5; color: #fff; display: flex;
+  align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; flex-shrink: 0;
+}
+.lesson-info { flex: 1; }
+.lesson-info strong { display: block; font-size: 14px; font-weight: 600; color: #0f172a; }
+.video-link { font-size: 13px; color: #4f46e5; text-decoration: none; }
+.video-link:hover { text-decoration: underline; }
+.no-video { font-size: 13px; color: #94a3b8; }
+ 
+    `]
 })
 export class AdminCoursesComponent implements OnInit {
   courses:     Course[] = [];
@@ -272,6 +406,15 @@ export class AdminCoursesComponent implements OnInit {
   formSuccess  = false;
   formError    = '';
   tagsInput    = '';
+ selectedCourse:  Course | null = null;
+lessons:         any[]         = [];
+loadingLessons   = false;
+selectedFile:    File | null   = null;
+uploading        = false;
+uploadProgress   = 0;
+uploadSuccess    = '';
+uploadError      = '';
+
 
   form = {
     title:       '',
@@ -281,6 +424,12 @@ export class AdminCoursesComponent implements OnInit {
     is_free:     false,
     tags:        [] as string[],
   };
+
+  newLesson = {
+  title:      '',
+  sort_order: 1,
+};
+
 
   constructor(private adminService: AdminService) {}
 
@@ -407,4 +556,75 @@ export class AdminCoursesComponent implements OnInit {
   formatPrice(price: number): string {
      return '$' + price; 
     }
+
+
+openLessons(c: Course): void {
+  this.selectedCourse = c;
+  this.loadLessons(c.id);
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+loadLessons(courseId: string): void {
+  this.loadingLessons = true;
+  this.adminService.getLessons(courseId).subscribe({
+    next: (data: any[]) => { this.lessons = data; this.loadingLessons = false; },
+    error: ()   => { this.loadingLessons = false; }
+  });
+}
+
+onFileSelected(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  if (input.files?.length) {
+    this.selectedFile = input.files[0];
+  }
+}
+
+uploadLesson(): void {
+  if (!this.selectedCourse || !this.selectedFile || !this.newLesson.title) return;
+  this.uploading     = true;
+  this.uploadProgress = 0;
+  this.uploadSuccess = '';
+  this.uploadError   = '';
+
+  const formData = new FormData();
+  formData.append('video',      this.selectedFile, this.selectedFile.name);
+  formData.append('title',      this.newLesson.title);
+  formData.append('sort_order', this.newLesson.sort_order.toString());
+
+  this.adminService.uploadLesson(this.selectedCourse.id, formData).subscribe({
+   next: (res: any) => {
+      this.uploadSuccess = res.message || 'Lesson uploaded successfully!';
+      this.uploading      = false;
+      this.uploadProgress = 100;
+      this.selectedFile   = null;
+      this.newLesson      = { title: '', sort_order: this.lessons.length + 2 };
+      this.loadLessons(this.selectedCourse!.id);
+    },
+    error: (e: any) => {
+      this.uploadError = e?.error?.message || 'Upload failed.';
+      this.uploading   = false;
+    }
+  });
+}
+
+deleteLesson(l: any): void {
+  if (!this.selectedCourse) return;
+  if (!confirm(`Delete lesson "${l.title}" and its video? This cannot be undone.`)) return;
+
+  this.adminService.deleteLesson(this.selectedCourse.id, l.id).subscribe({
+    next: () => { this.lessons = this.lessons.filter(x => x.id !== l.id); },
+    error: (e: any) => { this.uploadError = e?.error?.message || 'Delete failed'; }
+  });
+}
+
+removeVideo(l: any): void {
+  if (!this.selectedCourse) return;
+  if (!confirm(`Remove the video from "${l.title}"? The lesson stays.`)) return;
+
+  this.adminService.removeLessonVideo(this.selectedCourse.id, l.id).subscribe({
+    next: () => { l.video_url = null; },
+    error: (e: any) => { this.uploadError = e?.error?.message || 'Could not remove video'; }
+  });
+}
+
 }
