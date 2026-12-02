@@ -56,35 +56,27 @@ import { Course } from '../../../models/course.model';
           </div>
 
           <!-- Lesson info -->
-          <div class="lesson-info" *ngIf="currentLesson">
-            <div class="lesson-header">
-              <h1>{{ currentLesson.title }}</h1>
-              <button
-                class="complete-btn"
-                [class.completed]="isCompleted(currentLesson.id)"
-                (click)="markComplete(currentLesson.id)"
-              >
-                {{ isCompleted(currentLesson.id) ? '✅ Completed' : 'Mark as complete' }}
-              </button>
-            </div>
-            <div class="lesson-nav">
-              <button
-                class="nav-btn"
-                [disabled]="currentIndex === 0"
-                (click)="prevLesson()"
-              >
-                ← Previous
-              </button>
-              <span>Lesson {{ currentIndex + 1 }} of {{ lessons.length }}</span>
-              <button
-                class="nav-btn"
-                [disabled]="currentIndex === lessons.length - 1"
-                (click)="nextLesson()"
-              >
-                Next →
-              </button>
-            </div>
+          <!-- Lesson info: one compact row -->
+        <div class="lesson-info" *ngIf="currentLesson">
+          <h1>{{ currentLesson.title }}</h1>
+
+          <div class="lesson-controls">
+            <button class="nav-btn" [disabled]="currentIndex === 0" (click)="prevLesson()">
+              ← Previous
+            </button>
+            <span class="lesson-counter">{{ currentIndex + 1 }} / {{ lessons.length }}</span>
+            <button class="nav-btn" [disabled]="currentIndex === lessons.length - 1" (click)="nextLesson()">
+              Next →
+            </button>
+            <button
+              class="complete-btn"
+              [class.completed]="isCompleted(currentLesson.id)"
+              (click)="markComplete(currentLesson.id)"
+            >
+              {{ isCompleted(currentLesson.id) ? '✅ Completed' : 'Mark as complete' }}
+            </button>
           </div>
+        </div>
         </div>
 
         <!-- Sidebar — lesson list -->
@@ -137,13 +129,14 @@ import { Course } from '../../../models/course.model';
     }
     .progress-info { font-size: 13px; color: #64748b; white-space: nowrap; }
 
-    .player-layout {
-      display: grid; grid-template-columns: 1fr 320px;
-      height: calc(100vh - 57px);
-    }
+   .player-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  align-items: start;           /* no fixed height */
+}
 
     /* Video area */
-    .video-area { overflow-y: auto; }
+   .video-area { overflow: visible; }
     .loading-state, .no-lessons {
       display: flex; flex-direction: column; align-items: center;
       justify-content: center; height: 300px; color: #64748b; text-align: center;
@@ -152,20 +145,47 @@ import { Course } from '../../../models/course.model';
     .no-lessons h2 { font-size: 20px; font-weight: 700; color: #e2e8f0; margin: 0 0 8px; }
     .no-lessons p  { font-size: 14px; margin: 0; }
 
-    .video-container {
-      background: #000; width: 100%;
-      aspect-ratio: 16/9; position: relative;
-    }
-    .video-player { width: 100%; height: 100%; display: block; }
+   .video-container {
+  background: #000;
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: 78vh;
+}
+   .video-player { width: 100%; height: 100%; display: block; object-fit: contain; }
 
-    .lesson-info { padding: 24px; }
+   .player-topbar { top: 64px; }   /* sit below the main navbar */
+
+          .lesson-info {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px 20px;
+        border-bottom: 1px solid #1e293b;
+        flex-wrap: wrap;
+      }
     .lesson-header {
       display: flex; justify-content: space-between;
       align-items: flex-start; margin-bottom: 20px; gap: 16px;
     }
-    .lesson-info h1 {
-      font-size: 22px; font-weight: 800; color: #f1f5f9; margin: 0;
+        .lesson-info h1 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin: 0;
+      flex: 1;
+      min-width: 160px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+      .lesson-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lesson-counter { font-size: 13px; color: #64748b; white-space: nowrap; }
+.nav-btn, .complete-btn { padding: 6px 12px; font-size: 13px; }
     .complete-btn {
       padding: 8px 16px; border-radius: 8px; font-size: 13px;
       font-weight: 700; border: 1.5px solid #4f46e5; color: #818cf8;
@@ -191,10 +211,11 @@ import { Course } from '../../../models/course.model';
 
     /* Sidebar */
     .lessons-sidebar {
-      border-left: 1px solid #1e293b;
-      background: #0f172a;
-      overflow-y: auto;
-    }
+  position: sticky;
+  top: 121px;                   /* navbar 64px + topbar 57px */
+  max-height: calc(100vh - 121px);
+  overflow-y: auto;
+}
     .sidebar-header {
       display: flex; justify-content: space-between; align-items: center;
       padding: 16px 20px; border-bottom: 1px solid #1e293b;
