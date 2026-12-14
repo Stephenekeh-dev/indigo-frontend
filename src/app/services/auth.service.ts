@@ -46,15 +46,14 @@ export class AuthService {
     );
   }
 
-  login(dto: LoginDto): Observable<AuthResponse> {
-    return this.api.post<AuthResponse>('auth/login', dto).pipe(
-      tap(res => {
-  this.saveSession(res);
-  this.router.navigate(['/dashboard']);
-})
-      //tap(res => this.saveSession(res))
-    );
-  }
+ login(dto: LoginDto): Observable<AuthResponse> {
+  return this.api.post<AuthResponse>('auth/login', dto).pipe(
+    tap(res => {
+      this.saveSession(res);
+      this.router.navigate([res.user.role === 'admin' ? '/admin' : '/dashboard']);
+    })
+  );
+}
 
   logout(): void {
   const refresh_token = localStorage.getItem('indigo_refresh_token');

@@ -6,7 +6,7 @@ import { CoursesService } from '../../../services/courses.service';
 import { BookingService } from '../../../services/booking.service';
 import { ShopService } from '../../../services/shop.service';
 import { User } from '../../../models/user.model';
-import { Enrollment } from '../../../models/course.model';
+import { Enrollment, Course } from '../../../models/course.model';
 import { Booking } from '../../../models/service.model';
 import { Order } from '../../../models/product.model';
 
@@ -128,7 +128,7 @@ import { Order } from '../../../models/product.model';
             <div class="progress-list">
               <div class="progress-row" *ngFor="let e of enrollments.slice(0,3)">
                 <div class="progress-info">
-                  <span class="course-name">Course {{ e.course_id.slice(0,8) }}...</span>
+                  <span class="course-name">{{ courseTitle(e.course_id) }}</span>
                   <span class="progress-pct">{{ e.progress_pct }}%</span>
                 </div>
                 <div class="progress-bar">
@@ -194,7 +194,7 @@ import { Order } from '../../../models/product.model';
             <div class="course-card" *ngFor="let e of enrollments">
               <div class="course-thumb">🦀</div>
               <div class="course-info">
-                <div class="course-id">Course #{{ e.course_id.slice(0,8) }}</div>
+                <div class="course-id">{{ courseTitle(e.course_id) }}</div>
                 <div class="enrollment-date">
                   Enrolled {{ e.enrolled_at | date:'MMM d, y' }}
                 </div>
@@ -214,12 +214,10 @@ import { Order } from '../../../models/product.model';
                 <div class="course-actions">
                   <span class="status-pill" [class]="e.status">{{ e.status }}</span>
                   
-                  <button
-  class="btn btn-primary btn-sm"
-  (click)="goToCourse(e.course_id)"
->
-  Continue →
-</button>
+                  <a *ngIf="courseSlug(e.course_id)"
+   [routerLink]="['/courses', courseSlug(e.course_id), 'learn']"
+   class="btn btn-primary btn-sm">Continue →
+           </a>
                 </div>
               </div>
             </div>
@@ -701,7 +699,7 @@ export class UserDashboardComponent implements OnInit {
   enrollments: Enrollment[] = [];
   bookings:    Booking[]    = [];
   orders:      Order[]      = [];
-
+  courseMap: Record<string, Course> = {};
   loadingCourses  = true;
   loadingBookings = true;
   loadingOrders   = true;
@@ -730,6 +728,13 @@ export class UserDashboardComponent implements OnInit {
       next: data => { this.enrollments = data; this.loadingCourses = false; },
       error: ()   => { this.loadingCourses = false; }
     });
+
+    this.coursesService.list(1, 100).subscribe({
+  next: courses => {
+    courses.forEach(c => this.courseMap[c.id] = c);
+  },
+  error: () => {}
+});
 
     this.bookingService.myBookings().subscribe({
       next: data => {
@@ -772,6 +777,13 @@ export class UserDashboardComponent implements OnInit {
     if (tabId === 'orders')   return this.orders.length;
     return 0;
   }
+
+  courseTitle(id: string): string { 
+    return this.courseMap[id]?.title || 'Course'; 
+  }
+courseSlug(id: string): string  { 
+  return this.courseMap[id]?.slug  || ''; 
+}
 
   formatPrice(price: number): string {
      return '$' + price;

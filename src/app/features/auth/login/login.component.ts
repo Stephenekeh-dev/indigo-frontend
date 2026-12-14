@@ -194,7 +194,7 @@ export class LoginComponent {
 
     this.authService.login({ email: this.email, password: this.password })
       .subscribe({
-        next: () => this.router.navigate(['/dashboard']),
+        next: () => {},
         error: (err) => {
           this.error   = err?.error?.error?.message || 'Invalid credentials';
           this.loading = false;
